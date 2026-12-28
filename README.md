@@ -1,4 +1,6 @@
-# Embedded Learning Journey
+# miniature-ESP32
+
+用于学习嵌入式。起始日期：2026.12.25。
 
 从 C 基础到 ESP32 嵌入式的学习仓库，记录练习代码、测试和项目笔记。
 
