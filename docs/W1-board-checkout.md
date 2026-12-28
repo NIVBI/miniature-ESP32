@@ -10,7 +10,7 @@
 - [x] 微雪官方文档核对：ESP32-S3-LCD-2 要求 ESP-IDF ≥ V5.5.0，本机 v5.5.2 匹配；板子分 V1/V2 硬件版本，原理图与示例见下方官方链接。
 - [x] **串口（17:50 复查）**：板子已接入，识别为 `USB 串行设备 (COM5)`，`VID_303A&PID_1001` 即 ESP32-S3 原生 USB-Serial/JTAG，无需 CH34x 驱动。蓝牙串口 `COM3` / `COM4` 不要选。
 - [x] **首次上板已完成**：`idf.py -p COM5 flash` 成功；芯片 ESP32-S3 (QFN56) rev v0.2，8MB PSRAM，40MHz，MAC `c4:9e:7e:0f:83:cc`；启动日志已存 `logs/hello_world_boot.log`，输出 `Hello world!`、`Minimum free heap size: 392752 bytes`。
-- [ ] 修正 Flash size 配置：实际 16MB，当前镜像头按 2MB（详见 `docs/pitfalls.md` 坑 #1）。
+- [x] 修正 Flash size 配置：`board/button_led/sdkconfig.defaults` 固定 `CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y`，启动日志 `SPI Flash Size : 16MB`，2MB 警告消失（坑 #1）。
 
 ## 步骤 1｜确认硬件与线材
 
@@ -78,11 +78,11 @@ Restarting in 10 seconds...
 按顺序推进，不要一次改一堆东西；每完成一步就提交一次 commit。
 
 1. **点亮 LED**：已建好最小工程 `board/button_led/`。这块板子没有独立的用户 LED，按微雪官方示例 `03_lvgl_brightness/main/main.c`，用 **LCD 背光 GPIO1（高电平点亮）**当「灯」；上电先慢闪 3 次。
-2. **按键控制 + 消抖**：BOOT 按键为 **GPIO0，低电平有效**（官方示例 `.gpio_num = 0, .active_level = 0`）。工程直接复用 `c-basics/button_led_state_machine/button.c`，只替换两处输入：
+2. **按键控制 + 消抖**：BOOT 按键为 **GPIO0，低电平有效**（官方示例 `.gpio_num = 0, .active_level = 0`）。**实物位置：板子背面 USB-C 口右侧标 `BOOT` 的小键；左侧标 `RST` 的是复位键，别按**（见坑 #5）。工程直接复用 `c-basics/button_led_state_machine/button.c`，只替换两处输入：
    - `raw_pressed` ← `gpio_get_level(GPIO_NUM_0) == 0`；
    - `now_ms` ← `(uint32_t)(esp_timer_get_time() / 1000ULL)`。
    - 不要在中断里阻塞延时消抖。
-3. **串口打印状态变化**：每次有效按下打印时间戳与背光状态，日志保存到 `logs/button_led.log`。
+3. **串口打印状态变化**：每次有效按下打印时间戳与背光状态；工程还保留电平变化实时打印（`BOOT level changed -> 0/1`）与 5 秒心跳，便于区分「没按到」和「代码问题」。验证日志已存 `logs/button_led_press.log`。
 
 在 PowerShell 中运行（工程已自带 `sdkconfig.defaults`，固定 `esp32s3` + 16MB Flash）：
 
@@ -112,11 +112,11 @@ idf.py -p COM5 flash monitor
 ## 步骤 5｜W1 验收清单
 
 - [x] 开发板运行官方 `hello_world`，`logs/hello_world_boot.log` 已保存。
-- [ ] 点亮 LED，按键切换 LED 状态并加消抖。
-- [ ] 串口打印每次状态变化，日志已保存。
+- [x] 点亮「LED」（LCD 背光 GPIO1），上电慢闪 3 次；按 BOOT 切换背光状态并加 20ms 消抖。
+- [x] 串口打印每次状态变化，日志已保存（`logs/button_led.log`、`logs/button_led_press.log`，含两次 `BOOT pressed ... -> backlight ON/OFF`）。
 - [ ] 录制 30 秒演示视频，README 写清接线与运行命令。
-- [ ] `docs/pitfalls.md` 记录至少 3 个坑（现象 + 根因）。
-- [ ] `docs/weekly-time-log.md` 填好 W1 每日实际小时与产物。
+- [x] `docs/pitfalls.md` 记录至少 3 个坑（现已记录 5 个，现象 + 根因齐全）。
+- [ ] `docs/weekly-time-log.md` 填好 W1 每日实际小时与产物（实际小时待本人填写）。
 - [ ] 10 分钟 AI 面试官自测：指针加减、数组与指针的区别、为什么中断共享的标志要加 `volatile`、轮询和中断的取舍；答不上的回查官方文档。
 - [ ] 立一个周 commit，把以上材料推到 `origin`。
 

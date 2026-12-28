@@ -63,10 +63,23 @@ void app_main(void)
     button_t button;
     button_init(&button);
     int backlight_on = 0;
+    uint32_t last_report_ms = 0U;
+    int last_boot_level = gpio_get_level(BOOT_PIN);
 
     while (1) {
         uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
-        bool raw_pressed = (gpio_get_level(BOOT_PIN) == 0);
+        int boot_level = gpio_get_level(BOOT_PIN);
+        bool raw_pressed = (boot_level == 0);
+
+        /* W1 调试输出：电平变化立刻打印，另有 5 秒常态心跳确认程序存活。 */
+        if (boot_level != last_boot_level) {
+            last_boot_level = boot_level;
+            ESP_LOGI(TAG, "BOOT level changed -> %d (%s)", boot_level,
+                     raw_pressed ? "PRESSED" : "RELEASED");
+        } else if ((uint32_t)(now_ms - last_report_ms) >= 5000U) {
+            last_report_ms = now_ms;
+            ESP_LOGI(TAG, "BOOT level=%d (1=released, 0=pressed)", boot_level);
+        }
 
         if (button_update(&button, raw_pressed, now_ms)) {
             backlight_on = !backlight_on;
@@ -74,6 +87,8 @@ void app_main(void)
             ESP_LOGI(TAG, "BOOT pressed at %lu ms -> backlight %s",
                      (unsigned long)now_ms, backlight_on ? "ON" : "OFF");
         }
-        vTaskDelay(pdMS_TO_TICKS(1));
+        /* 至少让出 1 个 tick：默认 CONFIG_FREERTOS_HZ=100 时 pdMS_TO_TICKS(1)==0，
+         * 会变成不让出 CPU 的死循环，饿死 IDLE0 并触发任务看门狗。 */
+        vTaskDelay(1);
     }
 }

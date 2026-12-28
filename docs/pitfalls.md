@@ -38,25 +38,35 @@
 - **解决**：在 `board/button_led/sdkconfig.defaults` 中加入 `CONFIG_IDF_TARGET="esp32s3"`；重新配置后 CMake 正确输出 `guessed 'esp32s3' from sdkconfig.defaults` 并使用 `xtensa-esp32s3-elf-gcc`。若工程已经编译过，需 `idf.py set-target esp32s3` 切换。
 - **防再犯**：以后每建一个新 ESP-IDF 工程，第一件事就是放 `sdkconfig.defaults`，写清 `CONFIG_IDF_TARGET` 与 `CONFIG_ESPTOOLPY_FLASHSIZE_16MB`。
 
-## 坑 #2｜待填写
+## 坑 #3｜2026-12-28｜阶段 0｜首次全量编译卡死，随后编译器在优化阶段段错误
 
-- **现象**：
-- **环境**：
-- **假设**：
-- **验证步骤**：
-- **根因**：
-- **解决**：
-- **防再犯**：
+- **现象**：`idf.py -p COM5 flash monitor` 停在 `-- Build files have been written to: ...` 不再前进；进程列表中出现 30+ 个 `ccache.exe`，8 分钟几乎不消耗 CPU，也没有 `.bin` 生成。关闭 ccache 重编后，进展到 `[992/1073]` 时官方文件 `esp_lcd/rgb/esp_lcd_panel_rgb.c` 报 `internal compiler error: Segmentation fault`（`during RTL pass: ira`），`ninja: build stopped: subcommand failed`。
+- **环境**：Windows，32 逻辑核心 / 16GB RAM（当时仅剩 2.3GB 可用），ESP-IDF v5.5.2，xtensa-esp-elf-gcc 14.2.0，默认 `ccache` 开启、ninja 默认满核并发。
+- **假设**：(1) 代码语法错误；(2) ccache 首次建缓存死锁；(3) 内存不足导致并发的 gcc 进程崩溃。
+- **验证步骤**：`Get-Process` 查到 34 个 `ccache` 进程且 CPU 增长近乎停滞、无 `gcc` 子进程；`Get-CimInstance Win32_OperatingSystem` 查到可用内存仅 2.3GB；关闭 ccache 后仍出现 gcc ICE，但用 `ninja -j 4` 限制并发后 1073 个目标一次性全部编过。
+- **根因**：机器核心多而可用内存少，默认满核并发（32 路）同时启动大量编译器/缓存进程，一是 ccache 锁竞争卡死，二是 gcc 在寄存器分配阶段内存不足而自身段错误。与工程代码无关。
+- **解决**：`$env:IDF_CCACHE_ENABLE="0"`（或 `idf.py --no-ccache`），并用 `ninja -C build -j 4` 低并发编译；`board/button_led/build/button_led.bin` 成功生成（约 194KB）。低并发下后续改代码只需重编少量目标，一两秒完成。
+- **防再犯**：本机每次首次全量编译都先关 ccache；若 `idf.py` 编译卡住或出现 `internal compiler error`，先看可用内存与进程数，直接用 `ninja -C build -j 4` 编译，再单独烧录，不要急着改业务代码。
 
-## 坑 #3｜待填写
+## 坑 #4｜2026-12-28｜阶段 0｜`pdMS_TO_TICKS(1)` 在 100Hz 下为 0，饿死 IDLE0 触发任务看门狗
 
-- **现象**：
-- **环境**：
-- **假设**：
-- **验证步骤**：
-- **根因**：
-- **解决**：
-- **防再犯**：
+- **现象**：`button_led` 烧录后启动日志出现 `I (3256) button_led: boot blink done; press BOOT to toggle backlight`，背光慢闪 3 次正常；但 5 秒后打印 `E (8246) task_wdt: Task watchdog got triggered. ... - IDLE0 (CPU 0)` 并输出 backtrace。
+- **环境**：ESP32-S3，ESP-IDF v5.5.2，默认 `CONFIG_FREERTOS_HZ=100`，`board/button_led/main/button_led_main.c`。
+- **假设**：(1) 按键消抖逻辑阻塞；(2) BOOT 引脚配置冲突；(3) 主循环没有让出 CPU。
+- **验证步骤**：慢闪阶段 `vTaskDelay(pdMS_TO_TICKS(500))` = 50 ticks 正常，说明延时 API 可用；看门狗报的是 `IDLE0` 未喂狗、CPU0 上一直运行 `main` → 检查主循环 `vTaskDelay(pdMS_TO_TICKS(1))`，在 100Hz 下 `(1*100)/1000 = 0`，等价于 `vTaskDelay(0)`。
+- **根因**：`pdMS_TO_TICKS()` 做整数除法，小于 1 个 tick 的毫秒数会被截断为 0；`vTaskDelay(0)` 不阻塞也不让出 CPU，主循环变成忙等，IDLE0 永远得不到调度，5 秒后看门狗触发。
+- **解决**：主循环改为 `vTaskDelay(1)`（至少让出 1 个 tick = 10ms），并在代码里注释原因；重新编译烧录后连续 12 秒串口日志无看门狗报错。
+- **防再犯**：FreeRTOS 里短延时一律用 `vTaskDelay(1)` 保底，或用 `pdMS_TO_TICKS()` 前先确认 `CONFIG_FREERTOS_HZ`；按键采样 10ms 对 20ms 消抖已足够，不要用 `vTaskDelay(0)` 做空转。
+
+## 坑 #5｜2026-12-28｜阶段 0｜按 BOOT 没反应：按到了 RST 或没真正拉低 GPIO0
+
+- **现象**：`button_led` 已烧录、`boot blink done; press BOOT to toggle backlight` 正常打印，但连续几轮按按键后屏幕背光不切换、串口也无 `BOOT pressed`。加上每秒心跳后，90 秒内持续输出 `BOOT level=1 (1=released, 0=pressed)`，一次都没出现 `0`。
+- **环境**：ESP32-S3-LCD-2-C（背面 USB-C 口两侧各有按键），ESP-IDF v5.5.2，COM5，`board/button_led`。
+- **假设**：(1) 程序读错引脚；(2) 按键消抖把短按吃掉；(3) 按的不是 GPIO0 对应的 BOOT 键；(4) 按键硬件损坏。
+- **验证步骤**：① 对照官方示例 `03_lvgl_brightness/main/main.c` 确认 `.gpio_num = 0, .active_level = 0`，背光 `EXAMPLE_PIN_NUM_BK_LIGHT = 1`，排除引脚写错；② 对照官方接口图 `ESP32-S3-LCD-2-details-inter.jpg`，USB-C 口左侧为 `RST`、右侧为 `BOOT`；③ 把心跳改为「电平一变化就立刻打印」，避免短按落在采样间隔里。
+- **根因**：按下的是左侧 `RST`（复位键）或没有真正按到右侧 `BOOT`，GPIO0 始终为高电平 1，程序自然认为「没按」。RST 只会让板子重启，不会触发按键逻辑。
+- **解决**：按 USB-C 口右侧标 `BOOT` 的小键；在 `button_led_main.c` 保留电平变化实时打印（`BOOT level changed -> 0 (PRESSED)` / `-> 1 (RELEASED)`）与 5 秒常态心跳。日志 `logs/button_led_press.log` 中出现两次完整按下/松开与 `BOOT pressed at 76274 ms -> backlight ON`、`77434 ms -> backlight OFF`，W1 核心验收通过。
+- **防再犯**：遇到「按键没反应」先加一句引脚电平打印，用「电平有没有变 0」把「硬件/按键没按对」和「代码逻辑问题」分开，再去看原理图和实物丝印；区分板上的 `RST` 与 `BOOT`。
 
 ## 上电前自检（每次接线/换引脚/换示例前过一遍）
 

@@ -21,7 +21,7 @@
 
 | 日期 | 星期 | 计划重点 | 实际小时 | 动手小时 | 当日产物 / commit | 备注 |
 |---|---|---|---:|---:|---|---|
-| 12/28 | 一 | 核对板卡与数据线、下单；确认仓库与 ESP-IDF 环境 | — | — | `hello_world` 烧录成功 + `logs/hello_world_boot.log` + `board/button_led` 工程 + 坑 #1/#2 | 实际小时待填 |
+| 12/28 | 一 | 核对板卡与数据线、下单；确认仓库与 ESP-IDF 环境 | — | — | `hello_world` 烧录成功 + `logs/hello_world_boot.log`；`board/button_led` 上板通过（`logs/button_led_press.log`）；坑 #1–#5 | 实际小时待本人填写；按键在 USB-C 右侧 BOOT |
 | 12/29 | 二 | C 热身三题（指针反转数组、结构体数组排序、位操作）；记录时间 | — | — | | |
 | 12/30 | 三 | 读 ESP-IDF Get Started / GPIO 文档；整理引脚与电平问题 | — | — | | |
 | 12/31 | 四 | 上板烧录 `hello_world`，保存串口启动日志 | — | — | | |

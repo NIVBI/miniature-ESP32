@@ -17,6 +17,8 @@
 | BOOT 按键 | GPIO0 | 低电平（按下时读到 0） |
 | LCD 背光 | GPIO1 | 高电平点亮 |
 
+**实物位置**：板子背面 USB-C 口**右侧**标 `BOOT` 的小键；**左侧**标 `RST` 的是复位键，按它只会重启板子（见 `docs/pitfalls.md` 坑 #5）。
+
 官方示例还定义了后面项目要用的引脚：I2C SDA = GPIO48、SCL = GPIO47；LCD SPI：SCLK = 39、MOSI = 38、DC = 42、CS = 45。以后不要凭记忆写引脚，继续对照原理图与官方示例。
 
 ## 编译与运行（PowerShell，不是 CMD）
@@ -36,6 +38,10 @@ idf.py -p COM5 flash monitor
 ```
 
 `sdkconfig.defaults` 里已经设好 `CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y`，所以这次启动不会再出现「2MB 镜像头」的警告。
+
+程序还保留了调试输出：每 5 秒打印一次 `BOOT level=1`，电平一变化立刻打印 `BOOT level changed -> 0 (PRESSED)` / `-> 1 (RELEASED)`。如果按键没反应，看这两行就能区分是「没按到 BOOT」还是「代码逻辑问题」。
+
+> 本机首次全量编译若卡住或报 `internal compiler error`（见坑 #3），先关 ccache 并用低并发编译：`$env:IDF_CCACHE_ENABLE="0"`，再 `ninja -C build -j 4`，最后用 `esptool.py` 按 `build/flash_args` 中的参数烧录。
 
 ## 和 PC 练习的关系
 
