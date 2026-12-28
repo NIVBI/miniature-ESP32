@@ -16,6 +16,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "driver/gpio.h"
+#include "driver/ledc.h"
 #include "esp_timer.h"
 #include "esp_log.h"
 #include "button.h"
@@ -26,14 +27,60 @@
 
 static const char *TAG = "button_led";
 
+/* 与微雪官方示例 03_lvgl_brightness 一致：GPIO1 用 LEDC PWM 控制背光亮度，
+ * 10-bit 占空比 1023 = 全亮，0 = 全灭。直接用 gpio_set_level 无法驱动背光。 */
+static void backlight_pwm_init(void)
+{
+    const ledc_timer_config_t timer = {
+        .speed_mode = LEDC_LOW_SPEED_MODE,
+        .timer_num = LEDC_TIMER_0,
+        .duty_resolution = LEDC_TIMER_10_BIT,
+        .freq_hz = 10000,
+        .clk_cfg = LEDC_AUTO_CLK,
+    };
+    ESP_ERROR_CHECK(ledc_timer_config(&timer));
+
+    const ledc_channel_config_t channel = {
+        .speed_mode = LEDC_LOW_SPEED_MODE,
+        .channel = LEDC_CHANNEL_0,
+        .timer_sel = LEDC_TIMER_0,
+        .intr_type = LEDC_INTR_DISABLE,
+        .gpio_num = BL_PIN,
+        .duty = 0,
+        .hpoint = 0,
+    };
+    ESP_ERROR_CHECK(ledc_channel_config(&channel));
+}
+
+static void backlight_set(bool on)
+{
+    ESP_ERROR_CHECK(ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, on ? 1023 : 0));
+    ESP_ERROR_CHECK(ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0));
+}
+
 static void blink_three_times(void)
 {
     for (int i = 0; i < 3; ++i) {
-        gpio_set_level(BL_PIN, 1);
+        backlight_set(true);
         vTaskDelay(pdMS_TO_TICKS(BLINK_MS));
-        gpio_set_level(BL_PIN, 0);
+        backlight_set(false);
         vTaskDelay(pdMS_TO_TICKS(BLINK_MS));
     }
+}
+
+/* W1 背光自检：上电后自动每 2 秒亮/灭，并打印 GPIO1 真实电平，
+ * 用来区分「屏幕背光没变化」与「看的是板载常亮指示灯」。 */
+static void auto_backlight_demo(void)
+{
+    for (int i = 0; i < 4; ++i) {
+        bool on = (i % 2 == 0);
+        backlight_set(on);
+        vTaskDelay(1); /* 等 PWM 输出稳定后再读回，避免读到切换前的旧电平 */
+        ESP_LOGI(TAG, "AUTO backlight %s (GPIO1 level=%d)",
+                 on ? "ON" : "OFF", gpio_get_level(BL_PIN));
+        vTaskDelay(pdMS_TO_TICKS(2000));
+    }
+    backlight_set(false);
     ESP_LOGI(TAG, "boot blink done; press BOOT to toggle backlight");
 }
 
@@ -50,15 +97,18 @@ void app_main(void)
 
     const gpio_config_t bl_cfg = {
         .pin_bit_mask = (1ULL << BL_PIN),
-        .mode = GPIO_MODE_OUTPUT,
+        /* 同时开启输入使能，gpio_get_level() 才能读回引脚真实电平用于调试。 */
+        .mode = GPIO_MODE_INPUT_OUTPUT,
         .pull_up_en = GPIO_PULLUP_DISABLE,
         .pull_down_en = GPIO_PULLDOWN_DISABLE,
         .intr_type = GPIO_INTR_DISABLE,
     };
     ESP_ERROR_CHECK(gpio_config(&bl_cfg));
-    gpio_set_level(BL_PIN, 0);
+    backlight_pwm_init();
+    backlight_set(false);
 
     blink_three_times();
+    auto_backlight_demo();
 
     button_t button;
     button_init(&button);
@@ -83,9 +133,11 @@ void app_main(void)
 
         if (button_update(&button, raw_pressed, now_ms)) {
             backlight_on = !backlight_on;
-            gpio_set_level(BL_PIN, backlight_on ? 1 : 0);
-            ESP_LOGI(TAG, "BOOT pressed at %lu ms -> backlight %s",
-                     (unsigned long)now_ms, backlight_on ? "ON" : "OFF");
+            backlight_set(backlight_on != 0);
+            vTaskDelay(1); /* 等 PWM 输出稳定后再读回真实电平 */
+            ESP_LOGI(TAG, "BOOT pressed at %lu ms -> backlight %s (GPIO1 level=%d)",
+                     (unsigned long)now_ms, backlight_on ? "ON" : "OFF",
+                     gpio_get_level(BL_PIN));
         }
         /* 至少让出 1 个 tick：默认 CONFIG_FREERTOS_HZ=100 时 pdMS_TO_TICKS(1)==0，
          * 会变成不让出 CPU 的死循环，饿死 IDLE0 并触发任务看门狗。 */

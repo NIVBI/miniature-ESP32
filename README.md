@@ -23,7 +23,7 @@
 - [x] 完成纯 C 按键消抖 + LED 状态机，PC 模拟与 75 项边界检查通过。
 - [x] 建立 W1 上板清单、每日时间记录表与踩坑记录模板。
 - [x] 用开发板烧录并查看 `hello_world` 的串口输出（COM5，USB-Serial/JTAG；日志 `logs/hello_world_boot.log`）。
-- [x] 编译并烧录 `board/button_led`：背光慢闪 3 次，按 BOOT（USB-C 口右侧）切换亮/灭，串口打印 `BOOT pressed ... -> backlight ON/OFF`，日志存 `logs/button_led_press.log`（坑 #3、#4、#5 已记录）。
+- [x] 编译并烧录 `board/button_led`：按官方示例用 LEDC PWM 驱动 GPIO1 背光，上电慢闪 3 次 + 自动演示，按 BOOT（USB-C 口右侧）切换整块屏幕亮/灭，串口打印真实电平 `GPIO1 level=1/0`，日志存 `logs/button_led_press.log`、`logs/button_led_auto_demo.log`（坑 #3–#6 已记录）。
 - [ ] 运行开发板的屏幕、六轴传感器和摄像头示例。
 - [ ] 录 30 秒演示视频，填写 `docs/weekly-time-log.md` 的实际小时（`docs/pitfalls.md` 已记录 5 个坑，达标）。
 

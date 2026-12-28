@@ -77,7 +77,7 @@ Restarting in 10 seconds...
 
 按顺序推进，不要一次改一堆东西；每完成一步就提交一次 commit。
 
-1. **点亮 LED**：已建好最小工程 `board/button_led/`。这块板子没有独立的用户 LED，按微雪官方示例 `03_lvgl_brightness/main/main.c`，用 **LCD 背光 GPIO1（高电平点亮）**当「灯」；上电先慢闪 3 次。
+1. **点亮 LED**：已建好最小工程 `board/button_led/`。这块板子没有独立的用户 LED，按微雪官方示例 `03_lvgl_brightness/main/main.c`，用 **LCD 背光 GPIO1（高电平点亮）**当「灯」；**必须用 LEDC PWM 驱动**（10kHz、10-bit，duty 1023/0 切换），不要只靠 `gpio_set_level`；板子上那两个常亮小灯是电源/充电指示灯，不受程序控制（坑 #6）。上电先慢闪 3 次，再自动每 2 秒亮灭 4 次便于确认。
 2. **按键控制 + 消抖**：BOOT 按键为 **GPIO0，低电平有效**（官方示例 `.gpio_num = 0, .active_level = 0`）。**实物位置：板子背面 USB-C 口右侧标 `BOOT` 的小键；左侧标 `RST` 的是复位键，别按**（见坑 #5）。工程直接复用 `c-basics/button_led_state_machine/button.c`，只替换两处输入：
    - `raw_pressed` ← `gpio_get_level(GPIO_NUM_0) == 0`；
    - `now_ms` ← `(uint32_t)(esp_timer_get_time() / 1000ULL)`。

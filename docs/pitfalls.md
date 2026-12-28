@@ -68,6 +68,16 @@
 - **解决**：按 USB-C 口右侧标 `BOOT` 的小键；在 `button_led_main.c` 保留电平变化实时打印（`BOOT level changed -> 0 (PRESSED)` / `-> 1 (RELEASED)`）与 5 秒常态心跳。日志 `logs/button_led_press.log` 中出现两次完整按下/松开与 `BOOT pressed at 76274 ms -> backlight ON`、`77434 ms -> backlight OFF`，W1 核心验收通过。
 - **防再犯**：遇到「按键没反应」先加一句引脚电平打印，用「电平有没有变 0」把「硬件/按键没按对」和「代码逻辑问题」分开，再去看原理图和实物丝印；区分板上的 `RST` 与 `BOOT`。
 
+## 坑 #6｜2026-12-28｜阶段 0｜把板载常亮指示灯当成可控 LED；GPIO1 读回电平恒 0 的假象
+
+- **现象**：`button_led` 按键逻辑已验证通过，但用户观察「两个小灯光一直没有一亮一灭，始终常亮」；程序加 `gpio_get_level(BL_PIN)` 打印后，无论输出 0 还是 1，读回恒为 `0`。
+- **环境**：ESP32-S3-LCD-2-C，ESP-IDF v5.5.2，`board/button_led`，COM5。
+- **假设**：(1) 背光引脚不是 GPIO1；(2) 背光有效电平为低；(3) 直接 `gpio_set_level` 无法驱动背光；(4) 看的是板载常亮指示灯而非屏幕背光；(5) `gpio_get_level` 因未开启输入使能而读不到真实电平。
+- **验证步骤**：① 对照 V1/V2 原理图确认 `NLIO1` ↔ `NLLCD0BL`（V1 第 1199 行、V2 第 1458 行附近），GPIO1 确为 LCD 背光；② 对照官方示例 `03_lvgl_brightness/main/main.c`，背光用 **LEDC PWM**（10kHz、10-bit、duty 1023=全亮、0=全灭）驱动，而非简单 GPIO 高低；③ 把 `bl_cfg.mode` 从 `GPIO_MODE_OUTPUT` 改为 `GPIO_MODE_INPUT_OUTPUT`，并改用 LEDC 驱动 + 切换后 `vTaskDelay(1)` 等 PWM 稳定再读回；④ 上电自动每 2 秒亮/灭演示，日志出现 `AUTO backlight ON (GPIO1 level=1)` / `OFF (level=0)` 交替。
+- **根因**：两件事叠加——(a) 板子上那两个一直亮着的小灯是电源/充电类板载指示灯，接在电源电路上，不由 MCU 控制；程序实际控制的是**整块 LCD 屏幕的背光**；(b) GPIO 只配 `GPIO_MODE_OUTPUT` 时输入通路未使能，`gpio_get_level()` 恒返回 0，且 LEDC 切换瞬间读回的是上一拍旧电平，造成「输出没变化」的假象。
+- **解决**：`board/button_led` 改用官方 LEDC PWM 方式控制背光，`bl_cfg.mode = GPIO_MODE_INPUT_OUTPUT`，读回前 `vTaskDelay(1)`；新增上电 11 秒自动演示（慢闪 3 次 + 每 2 秒亮灭 4 次），日志 `logs/button_led_auto_demo.log` 验证 `GPIO1 level` 与 ON/OFF 完全一致。
+- **防再犯**：这块板子没有独立用户 LED，别把常亮指示灯当输出对象；调试 GPIO 电平时要用 `GPIO_MODE_INPUT_OUTPUT` 并在输出稳定后再读；背光等需要亮度调节的外设直接对齐官方示例的 LEDC 驱动方式。
+
 ## 上电前自检（每次接线/换引脚/换示例前过一遍）
 
 - [ ] GPIO 逻辑电平为 3.3V，没有把 5V 接到 GPIO；接线和插拔杜邦线前已断电。
