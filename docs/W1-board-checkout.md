@@ -77,13 +77,22 @@ Restarting in 10 seconds...
 
 按顺序推进，不要一次改一堆东西；每完成一步就提交一次 commit。
 
-1. **点亮 LED**：在 `hello_world` 或新建最小 ESP-IDF 工程里用 `gpio_set_direction` / `gpio_set_level` 点灯。
-   - 引脚号和有效电平**必须**查微雪 ESP32-S3-LCD-2 原理图与官方示例，不要照抄其他开发板；板载 LED 可能与某个 GPIO 或 SPI 引脚复用。
-2. **按键控制 LED + 消抖**：先用轮询，再加消抖。PC 侧 `c-basics/button_led_state_machine/` 已经把消抖逻辑写清楚，上板时只需替换两处输入：
-   - `raw_pressed` ← 读取按键 GPIO 电平（BOOT 按键常为低电平有效，以原理图为准）；
-   - `now_ms` ← 周期采样的单调毫秒时间戳。
+1. **点亮 LED**：已建好最小工程 `board/button_led/`。这块板子没有独立的用户 LED，按微雪官方示例 `03_lvgl_brightness/main/main.c`，用 **LCD 背光 GPIO1（高电平点亮）**当「灯」；上电先慢闪 3 次。
+2. **按键控制 + 消抖**：BOOT 按键为 **GPIO0，低电平有效**（官方示例 `.gpio_num = 0, .active_level = 0`）。工程直接复用 `c-basics/button_led_state_machine/button.c`，只替换两处输入：
+   - `raw_pressed` ← `gpio_get_level(GPIO_NUM_0) == 0`；
+   - `now_ms` ← `(uint32_t)(esp_timer_get_time() / 1000ULL)`。
    - 不要在中断里阻塞延时消抖。
-3. **串口打印状态变化**：每次 LED 状态切换打印时间戳与新状态，保存一段日志到 `logs/`。
+3. **串口打印状态变化**：每次有效按下打印时间戳与背光状态，日志保存到 `logs/button_led.log`。
+
+在 PowerShell 中运行（工程已自带 `sdkconfig.defaults`，固定 `esp32s3` + 16MB Flash）：
+
+```powershell
+cd F:\VScode\deepwork\embedded-plan\board\button_led
+. "C:\Espressif\tools\Microsoft.v5.5.2.PowerShell_profile.ps1"
+idf.py -p COM5 flash monitor
+```
+
+观察：屏幕上电慢闪 3 次 → 之后每按一次 BOOT，背光切换亮/灭，串口打印 `BOOT pressed at ... ms -> backlight ON/OFF`。
 
 > 参考《嵌入式学习规划》阶段 0「上板顺序」：官方示例 → 点亮 LED → 按键控制 LED（先轮询，再消抖）→ 串口打印状态。若板子还没到货，先在 PC 上读 ESP-IDF 官方 GPIO / FreeRTOS 文档，不要改学新语言或再买第二块板。
 

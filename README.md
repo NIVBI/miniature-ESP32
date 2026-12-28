@@ -9,6 +9,7 @@
 - `c-basics/ring_buffer/`：固定容量环形缓冲区，含 C11 实现和边界测试。
 - `c-basics/button_led_state_machine/`：非阻塞按键消抖 + LED 状态机，含 PC 模拟演示和边界测试。
 - `hello_world/`：ESP-IDF 官方入门示例，用于验证 ESP32-S3 工具链。
+- `board/button_led/`：第一个板载实验——BOOT 按键（GPIO0）+ LCD 背光（GPIO1）消抖切换，复用 PC 侧 `button.c`。
 - `docs/W1-board-checkout.md`：W1 上板烧录、串口日志保存与故障排查步骤。
 - `docs/weekly-time-log.md`：W1–W2 每日时间记录与升档/降档规则。
 - `docs/pitfalls.md`：踩坑记录与上电前自检清单。
@@ -23,10 +24,10 @@
 - [x] 建立 W1 上板清单、每日时间记录表与踩坑记录模板。
 - [x] 用开发板烧录并查看 `hello_world` 的串口输出（COM5，USB-Serial/JTAG；日志 `logs/hello_world_boot.log`）。
 - [ ] 运行开发板的屏幕、六轴传感器和摄像头示例。
-- [ ] 把按键消抖 + LED 状态机接到真实 GPIO 并在板上验证。
-- [ ] 填写 `docs/weekly-time-log.md` 与 `docs/pitfalls.md`（已记录坑 #1，还需至少 2 个）。
+- [ ] 编译并烧录 `board/button_led`，验证背光闪 3 次、按 BOOT 切换、串口打印，录 30 秒演示视频。
+- [ ] 填写 `docs/weekly-time-log.md` 与 `docs/pitfalls.md`（已记录坑 #1、#2，还需至少 1 个）。
 
-> 本机存在两份仓库副本：`D:\deepwork\embedded-plan`（较早，编译缓存指向此处）与 `F:\VScode\deepwork\embedded-plan`（当前维护版本）。在 `F:` 下直接 `idf.py flash` 会因 `build/` 缓存记录了 `D:` 路径而报路径不匹配，需在 `F:` 下 `idf.py fullclean` 后重编，或暂时在 `D:` 下烧录，并尽快统一为一份。
+> **统一工作目录**：只以 `F:\VScode\deepwork\embedded-plan` 为准；`D:\deepwork\embedded-plan` 是旧副本，不再维护。新工程 `board/button_led/sdkconfig.defaults` 已固定 `CONFIG_IDF_TARGET="esp32s3"` 与 `CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y`。
 
 ## 运行 PC 练习测试
 

@@ -25,8 +25,18 @@
 - **假设**：(1) 板子 Flash 焊错/只有 2MB；(2) 分区表把 Flash 限制为 2MB；(3) 编译时的 Flash size 配置还是官方模板默认值。
 - **验证步骤**：看 esptool 烧录日志与启动日志里的 `Detected size(16384k)` → 说明硬件确实是 16MB；再查 `sdkconfig` 中的 `ESPTOOLPY_FLASHSIZE` 与 `menuconfig` 的 Flash size → 为 2MB，确认不是硬件问题。
 - **根因**：`hello_world` 自带 `sdkconfig` 的默认 Flash size 为 2MB，镜像头按 2MB 生成； bootloader 检测到真实 16MB 后按镜像头保守处理。现阶段不影响 `hello_world`，但后续端侧 AI 模型、大分区会不够用。
-- **解决**：`idf.py menuconfig` → `Serial flasher config` → `Flash size` 改为 `16MB`，保存后 `idf.py -p COM5 flash monitor` 重新编译烧录；或直接设置 `ESPTOOLPY_FLASHSIZE=16MB` 并重新生成分区表。
-- **防再犯**：拿到新板第一次上板就把「Flash / PSRAM 实际大小」与 `sdkconfig` 对齐，并把启动日志中的 `Detected size` 记进环境栏。
+- **解决**：在新工程 `board/button_led/sdkconfig.defaults` 中写入 `CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y`，已生效；旧 `hello_world` 可用 `idf.py menuconfig` → `Serial flasher config` → `Flash size` 改为 `16MB` 后重编烧录。
+- **防再犯**：每个新工程都从 `sdkconfig.defaults` 固定芯片型号和 Flash 大小，并把启动日志中的 `Detected size` 记进环境栏。
+
+## 坑 #2｜2026-12-28｜阶段 0｜新建 ESP-IDF 工程默认目标芯片是 esp32，不是 esp32s3
+
+- **现象**：在 `board/button_led` 第一次运行 `idf.py flash`，CMake 输出 `-- IDF_TARGET not set, using default target: esp32`，开始调用 `xtensa-esp32-elf-gcc`，而板子是 ESP32-S3。
+- **环境**：ESP-IDF v5.5.2，新建工程未带 `sdkconfig.defaults`。
+- **假设**：(1) 工具链装错；(2) 工程没有指定目标芯片；(3) `eim_config.toml` 的 target 设置没生效。
+- **验证步骤**：看 `idf.py` 的 `IDF_TARGET` 提示与编译器路径（`xtensa-esp32-elf-gcc` vs `xtensa-esp32s3-elf-gcc`），再检查工程内是否有 `CONFIG_IDF_TARGET` → 确认是工程级配置缺失，`eim_config.toml` 只影响安装不影响单个工程。
+- **根因**：ESP-IDF 的工程目标由工程自己的 `sdkconfig` / `sdkconfig.defaults` 决定，不自动继承安装器设置。
+- **解决**：在 `board/button_led/sdkconfig.defaults` 中加入 `CONFIG_IDF_TARGET="esp32s3"`；重新配置后 CMake 正确输出 `guessed 'esp32s3' from sdkconfig.defaults` 并使用 `xtensa-esp32s3-elf-gcc`。若工程已经编译过，需 `idf.py set-target esp32s3` 切换。
+- **防再犯**：以后每建一个新 ESP-IDF 工程，第一件事就是放 `sdkconfig.defaults`，写清 `CONFIG_IDF_TARGET` 与 `CONFIG_ESPTOOLPY_FLASHSIZE_16MB`。
 
 ## 坑 #2｜待填写
 
