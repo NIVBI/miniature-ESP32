@@ -9,16 +9,22 @@
 - `c-basics/ring_buffer/`：固定容量环形缓冲区，含 C11 实现和边界测试。
 - `c-basics/button_led_state_machine/`：非阻塞按键消抖 + LED 状态机，含 PC 模拟演示和边界测试。
 - `hello_world/`：ESP-IDF 官方入门示例，用于验证 ESP32-S3 工具链。
+- `docs/W1-board-checkout.md`：W1 上板烧录、串口日志保存与故障排查步骤。
+- `docs/weekly-time-log.md`：W1–W2 每日时间记录与升档/降档规则。
+- `docs/pitfalls.md`：踩坑记录与上电前自检清单。
+- `logs/`：串口日志、测试数据与演示证据。
 - `嵌入式学习规划.md`：个人学习路线与阶段目标。
 
-## 当前进度
+## 当前进度（2026-12-28，W1）
 
 - [x] 安装 ESP-IDF v5.5.2 与 VS Code 扩展，成功编译 ESP32-S3 `hello_world`。
 - [x] 完成 C 环形缓冲区 `init / push / pop / is_full / is_empty` 及测试。
 - [x] 完成纯 C 按键消抖 + LED 状态机，PC 模拟与 75 项边界检查通过。
-- [ ] 用开发板烧录并查看 `hello_world` 的串口输出。
+- [x] 建立 W1 上板清单、每日时间记录表与踩坑记录模板。
+- [ ] 用开发板烧录并查看 `hello_world` 的串口输出（当前电脑未检测到板子 USB 串口，先确认数据线与驱动）。
 - [ ] 运行开发板的屏幕、六轴传感器和摄像头示例。
 - [ ] 把按键消抖 + LED 状态机接到真实 GPIO 并在板上验证。
+- [ ] 填写 `docs/weekly-time-log.md` 与 `docs/pitfalls.md`（至少 3 个坑）。
 
 ## 运行 PC 练习测试
 
