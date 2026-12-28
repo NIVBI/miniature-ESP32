@@ -13,6 +13,7 @@
 - `docs/W1-board-checkout.md`：W1 上板烧录、串口日志保存与故障排查步骤。
 - `docs/weekly-time-log.md`：W1–W2 每日时间记录与升档/降档规则。
 - `docs/pitfalls.md`：踩坑记录与上电前自检清单。
+- `docs/c-knowledge-map.md`：按项目阶段整理的 C 语言重点与自测题（边学边补）。
 - `logs/`：串口日志、测试数据与演示证据。
 - `嵌入式学习规划.md`：个人学习路线与阶段目标。
 
