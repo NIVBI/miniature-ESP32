@@ -6,8 +6,9 @@
 
 - [x] ESP-IDF v5.5.2 已安装并激活：`C:\Espressif\v5.5.2\esp-idf`；`idf.py --version` 输出 `ESP-IDF v5.5.2`。
 - [x] `hello_world` 已编译：`hello_world/build/hello_world.bin`、`bootloader/bootloader.bin`、`partition_table/partition-table.bin` 均存在。
-- [x] PC 侧练习已通过：环形缓冲区 83 项、按键消抖 + LED 状态机 75 项检查。
-- [ ] **串口状态**：当前系统仅识别到蓝牙虚拟串口 `COM3` / `COM4`（`BTHENUM`），**没有检测到开发板的 USB 串口**。上板前需先确认板子已通过 USB-C **数据线**接到电脑，并装好板载 USB-UART 驱动。
+- [x] PC 侧练习已通过：环形缓冲区 83 项、按键消抖 + LED 状态机 75 项检查，并已推送到 GitHub（`origin/main` = `bcb0e7b`）。
+- [x] 微雪官方文档核对：ESP32-S3-LCD-2 要求 ESP-IDF ≥ V5.5.0，本机 v5.5.2 匹配；板子分 V1/V2 硬件版本，原理图与示例见下方官方链接。
+- [ ] **串口状态（17:45 复查）**：当前系统仍仅识别到蓝牙虚拟串口 `COM3` / `COM4`（`BTHENUM`），**没有检测到开发板的 USB 串口**。板子已买回，上板前先把它通过 USB-C **数据线**接到电脑，并装好 CH34x 驱动。
 
 ## 步骤 1｜确认硬件与线材
 
@@ -25,7 +26,8 @@ Get-CimInstance Win32_PnPEntity | Where-Object { $_.Name -match 'COM\d+' } | Sel
 
 - 找**新出现的、名字里带 USB-SERIAL / CH343 / CH340 / CP210x / USB UART** 的 COM 口，不要用 `BTHENUM` 的蓝牙串口。
 - 也可以在「设备管理器 → 端口 (COM 和 LPT)」里看，拔插一次 USB 线观察哪个端口消失又出现。
-- 若没有新 COM 口：依次换数据线 → 换 USB 口 → 安装板载 USB-UART 芯片驱动（以微雪文档标注的芯片型号为准）→ 换另一台电脑排除端口故障。
+- 若没有新 COM 口：依次换数据线 → 换 USB 口 → 安装 CH34x 系列 USB-UART 驱动（EIM 安装完成页的「安装驱动程序」，或微雪官网 CH34x 驱动）→ 换另一台电脑排除端口故障。
+- 若设备管理器里端口一闪一闪、板子反复复位，或烧录卡在 `Connecting`：按住 `BOOT` 键插上 USB（或按住 `BOOT` 再点 `RESET`，先松 `RESET` 再松 `BOOT`），强制进入下载模式，这是微雪 FAQ 给出的官方解法。
 
 ## 步骤 3｜烧录 `hello_world` 并保存启动日志
 
@@ -80,6 +82,19 @@ Restarting in 10 seconds...
 3. **串口打印状态变化**：每次 LED 状态切换打印时间戳与新状态，保存一段日志到 `logs/`。
 
 > 参考《嵌入式学习规划》阶段 0「上板顺序」：官方示例 → 点亮 LED → 按键控制 LED（先轮询，再消抖）→ 串口打印状态。若板子还没到货，先在 PC 上读 ESP-IDF 官方 GPIO / FreeRTOS 文档，不要改学新语言或再买第二块板。
+
+## 官方一手资料（2026-12-28 核对）
+
+- 文档总入口：<https://docs.waveshare.net/ESP32-S3-LCD-2/>
+- 原理图与示例下载：<https://docs.waveshare.net/ESP32-S3-LCD-2/Resources-And-Documents/>
+  - V1 原理图：<https://www.waveshare.net/w/upload/6/65/ESP32-S3-Touch-LCD-2-SchDoc.pdf>
+  - V2 原理图：<https://www.waveshare.net/w/upload/d/d6/ESP32-S3-Touch-LCD-2_V2.pdf>
+  - 示例程序包（国内）：<https://files.waveshare.net/wiki/ESP32-S3-LCD-2/ESP32-S3-LCD-2-Demo.zip>
+  - 示例仓库：<https://gitee.com/waveshare/ESP32-S3-LCD-2> / <https://github.com/waveshareteam/ESP32-S3-LCD-2>
+- ESP-IDF 章节：<https://docs.waveshare.net/ESP32-S3-LCD-2/ESP-IDF/>（要求 ESP-IDF ≥ V5.5.0；示例 01_sd_card_test、02_lvgl_example、03_lvgl_qmi8658、04_lvgl_camera 等）
+- FAQ：<https://docs.waveshare.net/ESP32-S3-LCD-2/FAQ/>（BOOT 下载模式、反复复位、V1/V2 区别）
+
+注意：微雪的 ESP32-S3-LCD-2 与 ESP32-S3-Touch-LCD-2 共用 PCB，丝印可能带 `Touch` 字样，属正常现象；先确认自己手中板子是 V1 还是 V2，再对照对应原理图查引脚。
 
 ## 步骤 5｜W1 验收清单
 
