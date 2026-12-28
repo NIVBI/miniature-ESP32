@@ -21,10 +21,12 @@
 - [x] 完成 C 环形缓冲区 `init / push / pop / is_full / is_empty` 及测试。
 - [x] 完成纯 C 按键消抖 + LED 状态机，PC 模拟与 75 项边界检查通过。
 - [x] 建立 W1 上板清单、每日时间记录表与踩坑记录模板。
-- [ ] 用开发板烧录并查看 `hello_world` 的串口输出（当前电脑未检测到板子 USB 串口，先确认数据线与驱动）。
+- [x] 用开发板烧录并查看 `hello_world` 的串口输出（COM5，USB-Serial/JTAG；日志 `logs/hello_world_boot.log`）。
 - [ ] 运行开发板的屏幕、六轴传感器和摄像头示例。
 - [ ] 把按键消抖 + LED 状态机接到真实 GPIO 并在板上验证。
-- [ ] 填写 `docs/weekly-time-log.md` 与 `docs/pitfalls.md`（至少 3 个坑）。
+- [ ] 填写 `docs/weekly-time-log.md` 与 `docs/pitfalls.md`（已记录坑 #1，还需至少 2 个）。
+
+> 本机存在两份仓库副本：`D:\deepwork\embedded-plan`（较早，编译缓存指向此处）与 `F:\VScode\deepwork\embedded-plan`（当前维护版本）。在 `F:` 下直接 `idf.py flash` 会因 `build/` 缓存记录了 `D:` 路径而报路径不匹配，需在 `F:` 下 `idf.py fullclean` 后重编，或暂时在 `D:` 下烧录，并尽快统一为一份。
 
 ## 运行 PC 练习测试
 

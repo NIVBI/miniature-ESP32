@@ -16,15 +16,17 @@
 - **防再犯**：以后怎么避免，或加进哪份检查清单。
 ```
 
-## 坑 #1｜待填写
+## 坑 #1｜2026-12-28｜阶段 0｜Flash 实际 16MB，但镜像头写的是 2MB
 
-- **现象**：
-- **环境**：
-- **假设**：
-- **验证步骤**：
-- **根因**：
-- **解决**：
-- **防再犯**：
+- **现象**：`idf.py -p COM5 flash monitor` 后，串口启动日志出现：
+  `W (226) spi_flash: Detected size(16384k) larger than the size in the binary image header(2048k). Using the size in the binary image header.`
+  并且 `Hello world!` 打印的 Flash 大小是 `2MB external flash`，而微雪 ESP32-S3-LCD-2-C 规格是 16MB Flash。
+- **环境**：ESP32-S3 (QFN56) rev v0.2，8MB PSRAM，ESP-IDF v5.5.2，`hello_world` 默认 `sdkconfig`，USB-Serial/JTAG（COM5）。
+- **假设**：(1) 板子 Flash 焊错/只有 2MB；(2) 分区表把 Flash 限制为 2MB；(3) 编译时的 Flash size 配置还是官方模板默认值。
+- **验证步骤**：看 esptool 烧录日志与启动日志里的 `Detected size(16384k)` → 说明硬件确实是 16MB；再查 `sdkconfig` 中的 `ESPTOOLPY_FLASHSIZE` 与 `menuconfig` 的 Flash size → 为 2MB，确认不是硬件问题。
+- **根因**：`hello_world` 自带 `sdkconfig` 的默认 Flash size 为 2MB，镜像头按 2MB 生成； bootloader 检测到真实 16MB 后按镜像头保守处理。现阶段不影响 `hello_world`，但后续端侧 AI 模型、大分区会不够用。
+- **解决**：`idf.py menuconfig` → `Serial flasher config` → `Flash size` 改为 `16MB`，保存后 `idf.py -p COM5 flash monitor` 重新编译烧录；或直接设置 `ESPTOOLPY_FLASHSIZE=16MB` 并重新生成分区表。
+- **防再犯**：拿到新板第一次上板就把「Flash / PSRAM 实际大小」与 `sdkconfig` 对齐，并把启动日志中的 `Detected size` 记进环境栏。
 
 ## 坑 #2｜待填写
 

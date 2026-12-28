@@ -8,7 +8,9 @@
 - [x] `hello_world` 已编译：`hello_world/build/hello_world.bin`、`bootloader/bootloader.bin`、`partition_table/partition-table.bin` 均存在。
 - [x] PC 侧练习已通过：环形缓冲区 83 项、按键消抖 + LED 状态机 75 项检查，并已推送到 GitHub（`origin/main` = `bcb0e7b`）。
 - [x] 微雪官方文档核对：ESP32-S3-LCD-2 要求 ESP-IDF ≥ V5.5.0，本机 v5.5.2 匹配；板子分 V1/V2 硬件版本，原理图与示例见下方官方链接。
-- [ ] **串口状态（17:45 复查）**：当前系统仍仅识别到蓝牙虚拟串口 `COM3` / `COM4`（`BTHENUM`），**没有检测到开发板的 USB 串口**。板子已买回，上板前先把它通过 USB-C **数据线**接到电脑，并装好 CH34x 驱动。
+- [x] **串口（17:50 复查）**：板子已接入，识别为 `USB 串行设备 (COM5)`，`VID_303A&PID_1001` 即 ESP32-S3 原生 USB-Serial/JTAG，无需 CH34x 驱动。蓝牙串口 `COM3` / `COM4` 不要选。
+- [x] **首次上板已完成**：`idf.py -p COM5 flash` 成功；芯片 ESP32-S3 (QFN56) rev v0.2，8MB PSRAM，40MHz，MAC `c4:9e:7e:0f:83:cc`；启动日志已存 `logs/hello_world_boot.log`，输出 `Hello world!`、`Minimum free heap size: 392752 bytes`。
+- [ ] 修正 Flash size 配置：实际 16MB，当前镜像头按 2MB（详见 `docs/pitfalls.md` 坑 #1）。
 
 ## 步骤 1｜确认硬件与线材
 
@@ -17,6 +19,8 @@
 3. 前期只用 USB 供电；接线、插拔杜邦线、动摄像头排线前先断电；GPIO 只接 3.3V 逻辑，不要接 5V。
 
 ## 步骤 2｜找到开发板的 COM 口
+
+> 注意：`Get-CimInstance`、`idf.py` 都是 **PowerShell** 命令，不要在运行提示符是 `C:\Users\洪>` 的 CMD 里执行。打开 PowerShell 的方式：`Win + R` 输入 `powershell` 回车；或在 VS Code 终端里选择 PowerShell。CMD 下想快速看串口可运行 `mode`。
 
 在 PowerShell 中执行：
 
@@ -98,7 +102,7 @@ Restarting in 10 seconds...
 
 ## 步骤 5｜W1 验收清单
 
-- [ ] 开发板运行官方 `hello_world`，`logs/hello_world_boot.log` 已保存。
+- [x] 开发板运行官方 `hello_world`，`logs/hello_world_boot.log` 已保存。
 - [ ] 点亮 LED，按键切换 LED 状态并加消抖。
 - [ ] 串口打印每次状态变化，日志已保存。
 - [ ] 录制 30 秒演示视频，README 写清接线与运行命令。
