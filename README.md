@@ -14,6 +14,7 @@
 - `docs/weekly-time-log.md`：W1–W2 每日时间记录与升档/降档规则。
 - `docs/pitfalls.md`：踩坑记录与上电前自检清单。
 - `docs/c-knowledge-map.md`：按项目阶段整理的 C 语言重点与自测题（边学边补）。
+- `docs/official-examples.md`：微雪官方 ESP-IDF 示例运行记录与板载引脚速查。
 - `logs/`：串口日志、测试数据与演示证据。
 - `嵌入式学习规划.md`：个人学习路线与阶段目标。
 
@@ -25,8 +26,8 @@
 - [x] 建立 W1 上板清单、每日时间记录表与踩坑记录模板。
 - [x] 用开发板烧录并查看 `hello_world` 的串口输出（COM5，USB-Serial/JTAG；日志 `logs/hello_world_boot.log`）。
 - [x] 编译并烧录 `board/button_led`：按官方示例用 LEDC PWM 驱动 GPIO1 背光，上电慢闪 3 次 + 自动演示，按 BOOT（USB-C 口右侧）切换整块屏幕亮/灭，串口打印真实电平 `GPIO1 level=1/0`，日志存 `logs/button_led_press.log`、`logs/button_led_auto_demo.log`（坑 #3–#6 已记录）。
-- [ ] 运行开发板的屏幕、六轴传感器和摄像头示例。
-- [ ] 录 30 秒演示视频，填写 `docs/weekly-time-log.md` 的实际小时（`docs/pitfalls.md` 已记录 6 个坑，达标）。
+- [x] 运行官方 `02_lvgl_qmi8658`：ST7789 屏幕 + QMI8658 六轴传感器均正常，日志 `logs/official_lvgl_qmi8658.log`（详见 `docs/official-examples.md`；摄像头示例留到 P3）。
+- [ ] 录 30 秒演示视频，完成 10 分钟 AI 面试自测（`docs/pitfalls.md` 已记录 6 个坑，达标）。
 
 > **统一工作目录**：只以 `F:\VScode\deepwork\embedded-plan` 为准；`D:\deepwork\embedded-plan` 是旧副本，不再维护。新工程 `board/button_led/sdkconfig.defaults` 已固定 `CONFIG_IDF_TARGET="esp32s3"` 与 `CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y`。
 
