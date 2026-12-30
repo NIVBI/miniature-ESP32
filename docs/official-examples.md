@@ -48,16 +48,20 @@
 ### 本机复现步骤（PowerShell）
 
 ```powershell
-# 1. 解压示例包中 ESP-IDF/02_lvgl_qmi8658/ 到任意目录
+# 1. 示例包中 ESP-IDF/02_lvgl_qmi8658/ 已解压到本机如下目录
 # 2. 激活环境并关闭编译加速器
 . "C:\Espressif\tools\Microsoft.v5.5.2.PowerShell_profile.ps1"
 $env:IDF_CCACHE_ENABLE = "0"
-cd <示例目录>
+cd "F:\VScode\deepwork\.workbuddy\tmp\demo\02_lvgl_qmi8658"
 idf.py reconfigure
 
 # 3. 本机 32 核但内存紧张，用 4 路并发编译，避免 gcc 内部崩溃
 ninja -C build -j 4
 ```
+
+> **关于 `cd` 的占位符**：文档里 `<...>` 表示「请替换成你自己的真实路径」，不能原样敲进 PowerShell，否则 `<` 会被当成重定向运算符报「"&lt;" 运算符是为将来使用而保留的」。
+> 如果 `cd` 没成功，提示符会一直停在 `C:\Users\洪`，此时 `idf.py` 报 `CMakeLists.txt not found in project directory`，`ninja` 报 `fatal: chdir to 'build' - No such file or directory`——这两个报错都只是「站错目录」，不是代码问题。
+> 自检方法：看提示符里的路径是不是工程目录，或执行 `dir CMakeLists.txt` 能看到文件再往下跑。
 
 烧录参数（示例 `build/flash_args`）：
 
