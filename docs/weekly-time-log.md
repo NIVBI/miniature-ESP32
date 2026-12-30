@@ -23,7 +23,7 @@
 |---|---|---|---:|---:|---|---|
 | 12/28 | 一 | 核对板卡与数据线、下单；确认仓库与 ESP-IDF 环境 | — | — | `hello_world` 烧录成功 + `logs/hello_world_boot.log`；`board/button_led` 上板通过（`logs/button_led_press.log`）；坑 #1–#5 | 实际小时待本人填写；按键在 USB-C 右侧 BOOT |
 | 12/29 | 二 | 跑通官方 `02_lvgl_qmi8658` 屏幕 + 六轴示例；C 语言知识地图 | — | — | `logs/official_lvgl_qmi8658.log` + `docs/official-examples.md` + `docs/c-knowledge-map.md` | 实际小时待本人填写；摄像头示例留到 P3 |
-| 12/30 | 三 | 读 ESP-IDF Get Started / GPIO 文档；整理引脚与电平问题 | — | — | 建立 `board/button_irq` 骨架并编译出 `button_irq.bin`；COM5 轮询版启动日志确认按键/背光正常；修复 VS Code IntelliSense 头文件爆红；中断版代码落盘（待编译烧录验证） | 实际小时待本人填写；阶段 0 收尾跳过，提前进入阶段 1（W3，按键中断） |
+| 12/30 | 三 | 读 ESP-IDF Get Started / GPIO 文档；整理引脚与电平问题；中断原理与 3 道过关自测题 | — | — | 建立 `board/button_irq` 骨架；修复 VS Code IntelliSense 头文件爆红；中断版编译烧录并验证 `IRQ triggered`；W3 Day 2 加 20ms 时间戳消抖，日志 `count=1..5` 每次按键只 +1（`logs/button_irq_debounce.log`）；工程内固定 `set(CCACHE_ENABLE OFF)` 并补记坑 #3 | 实际小时待本人填写；阶段 0 收尾跳过，进入阶段 1（W3 Day 1–2 已完成）；清理复制残留目录 |
 | 12/31 | 四 | 上板烧录 `hello_world`，保存串口启动日志 | — | — | | |
 | 01/01 | 五 | 点亮板载 LED；记录踩坑 | — | — | | |
 | 01/02 | 六 | 按键控制 LED + 消抖；串口打印状态变化 | — | — | | |

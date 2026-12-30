@@ -5,7 +5,7 @@
  *   - LCD 背光：GPIO1，高电平点亮
  * 这块板子没有独立的用户 LED，用屏幕背光做「点灯」验证，无需额外接线。
  *
- * 消抖逻辑直接复用 c-basics/button_led_state_machine/button.c，
+ * 按下由 GPIO 下降沿中断捕获，ISR 内 20ms 时间戳消抖
  * 只把 PC 练习里的两个输入换成真实硬件：
  *   raw_pressed <- gpio_get_level(BOOT_PIN) == 0
  *   now_ms      <- esp_timer_get_time() / 1000
@@ -19,7 +19,6 @@
 #include "driver/ledc.h"
 #include "esp_timer.h"
 #include "esp_log.h"
-#include "button.h"
 
 #define BOOT_PIN GPIO_NUM_0
 #define BL_PIN   GPIO_NUM_1
@@ -28,11 +27,16 @@
 static const char *TAG = "button_led";
 
 static volatile uint32_t s_boot_irq_count = 0U;
+static volatile uint32_t s_last_irq_ms = 0U; /* 上一次有效中断时间 */
 
 static void IRAM_ATTR boot_isr_handler(void *arg)
 {
     (void)arg;
-    s_boot_irq_count++;
+    uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
+    if ((uint32_t)(now_ms - s_last_irq_ms) >= 20U) {
+        s_last_irq_ms = now_ms;
+        s_boot_irq_count++;
+    }
 }
 /* 与微雪官方示例 03_lvgl_brightness 一致：GPIO1 用 LEDC PWM 控制背光亮度，
  * 10-bit 占空比 1023 = 全亮，0 = 全灭。直接用 gpio_set_level 无法驱动背光。 */
@@ -119,28 +123,20 @@ void app_main(void)
     blink_three_times();
     auto_backlight_demo();
 
-    button_t button;
-    button_init(&button);
     int backlight_on = 0;
     uint32_t last_report_ms = 0U;
-    int last_boot_level = gpio_get_level(BOOT_PIN);
     uint32_t last_irq_count = 0U;
     while (1) {
         uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
         int boot_level = gpio_get_level(BOOT_PIN);
-        bool raw_pressed = (boot_level == 0);
 
-        /* W1 调试输出：电平变化立刻打印，另有 5 秒常态心跳确认程序存活。 */
-        if (boot_level != last_boot_level) {
-            last_boot_level = boot_level;
-            ESP_LOGI(TAG, "BOOT level changed -> %d (%s)", boot_level,
-                     raw_pressed ? "PRESSED" : "RELEASED");
-        } else if ((uint32_t)(now_ms - last_report_ms) >= 5000U) {
+        /* 5 秒常态心跳，确认程序存活 */
+        if ((uint32_t)(now_ms - last_report_ms) >= 5000U) {
             last_report_ms = now_ms;
             ESP_LOGI(TAG, "BOOT level=%d (1=released, 0=pressed)", boot_level);
         }
 
-     uint32_t irq_count = s_boot_irq_count;   /* 取一次快照 */
+        uint32_t irq_count = s_boot_irq_count;   /* 取一次快照 */
         if (irq_count != last_irq_count) {
             last_irq_count = irq_count;
             ESP_LOGI(TAG, "IRQ triggered (count=%lu)", (unsigned long)irq_count);

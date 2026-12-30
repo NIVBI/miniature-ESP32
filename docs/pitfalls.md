@@ -46,7 +46,7 @@
 - **验证步骤**：`Get-Process` 查到 34 个 `ccache` 进程且 CPU 增长近乎停滞、无 `gcc` 子进程；`Get-CimInstance Win32_OperatingSystem` 查到可用内存仅 2.3GB；关闭 ccache 后仍出现 gcc ICE，但用 `ninja -j 4` 限制并发后 1073 个目标一次性全部编过。
 - **根因**：机器核心多而可用内存少，默认满核并发（32 路）同时启动大量编译器/缓存进程，一是 ccache 锁竞争卡死，二是 gcc 在寄存器分配阶段内存不足而自身段错误。与工程代码无关。
 - **解决**：`$env:IDF_CCACHE_ENABLE="0"`（或 `idf.py --no-ccache`），并用 `ninja -C build -j 4` 低并发编译；`board/button_led/build/button_led.bin` 成功生成（约 194KB）。低并发下后续改代码只需重编少量目标，一两秒完成。
-- **防再犯**：本机每次首次全量编译都先关 ccache；若 `idf.py` 编译卡住或出现 `internal compiler error`，先看可用内存与进程数，直接用 `ninja -C build -j 4` 编译，再单独烧录，不要急着改业务代码。
+- **防再犯**：本机每次首次全量编译都先关 ccache；若 `idf.py` 编译卡住或出现 `internal compiler error`，先看可用内存与进程数，直接用 `ninja -C build -j 4` 编译，再单独烧录，不要急着改业务代码。2026-12-30 该坑在 `button_irq` 复发：`idf.py flash` 会触发全量重编并默认满并发，即使当前窗口设过 `$env:IDF_CCACHE_ENABLE="0"`，一旦重新配置仍可能把 ccache 开回来。已在 `board/button_irq/CMakeLists.txt` 中固定 `set(CCACHE_ENABLE OFF)`，从工程层面彻底关闭；新工程建议照抄这一行。
 
 ## 坑 #4｜2026-12-28｜阶段 0｜`pdMS_TO_TICKS(1)` 在 100Hz 下为 0，饿死 IDLE0 触发任务看门狗
 
